@@ -1,0 +1,33 @@
+/// Windows used by the cohort table. Not related to other tables.
+table 'Booking Window'
+	lineageTag: e2d1e371-bcf2-5feb-9b92-5bfc18e18fdf
+
+	column Window
+		dataType: string
+		lineageTag: 79851e48-6ab8-5bed-b1bc-e2ba347ddbdc
+		summarizeBy: none
+		sourceColumn: Window
+		sortByColumn: Days
+
+		annotation SummarizationSetBy = User
+
+	column Days
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6ce5a92e-a5c1-5273-bcde-0779e9b4573e
+		summarizeBy: none
+		sourceColumn: Days
+
+		annotation SummarizationSetBy = User
+
+	partition 'Booking Window' = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Window = text, Days = Int64.Type], {{"7 days", 7}, {"15 days", 15}, {"30 days", 30}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

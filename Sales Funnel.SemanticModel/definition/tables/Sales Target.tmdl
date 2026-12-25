@@ -1,0 +1,46 @@
+/// Monthly premium target per advisor.
+table 'Sales Target'
+	lineageTag: cdb51f81-f633-5b62-bcff-87b0f767c26f
+
+	column 'Advisor ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 558ffbd3-0a5b-5a77-8b00-6dda115bb1d6
+		summarizeBy: none
+		sourceColumn: Advisor ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: d226ee91-29e8-599d-bf35-6bc0310b1538
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation SummarizationSetBy = User
+
+	column 'Target Amount'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: b05b13a8-210c-5268-b8b1-0a4e2c4ab774
+		summarizeBy: none
+		sourceColumn: Target Amount
+
+		annotation SummarizationSetBy = User
+
+	partition 'Sales Target' = m
+		mode: import
+		source =
+				let
+				    Source = LoadCsv("fact_target"),
+				    Typed = Table.TransformColumnTypes(Source, {{"advisor_id", Int64.Type}, {"month_start", type date}, {"target_premium", Int64.Type}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"advisor_id", "Advisor ID"}, {"month_start", "Month Start"}, {"target_premium", "Target Amount"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+

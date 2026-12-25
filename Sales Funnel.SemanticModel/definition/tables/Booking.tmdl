@@ -1,0 +1,82 @@
+/// One row per booking, by booking date.
+table Booking
+	lineageTag: 46f72e92-164c-5372-af6b-f2240209ee2e
+
+	column 'Booking ID'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 348e724e-0639-5cac-9c04-d09adea5fd4f
+		summarizeBy: none
+		sourceColumn: Booking ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Booking Date'
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: e1d7e270-529e-55b8-a28b-c3eba78d92d0
+		summarizeBy: none
+		sourceColumn: Booking Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Advisor ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7beddb6b-0f59-5838-9327-a8003c4b2b03
+		summarizeBy: none
+		sourceColumn: Advisor ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Product ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bc60c738-0af7-530c-a052-601fe4965187
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	column Source
+		dataType: string
+		isHidden
+		lineageTag: 4b3167ff-3eb9-5a24-bcf7-00474c731f10
+		summarizeBy: none
+		sourceColumn: Source
+
+		annotation SummarizationSetBy = User
+
+	column 'Premium Amount'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: f97c7d0e-d5f9-5162-b30e-3a884265ecf5
+		summarizeBy: none
+		sourceColumn: Premium Amount
+
+		annotation SummarizationSetBy = User
+
+	partition Booking = m
+		mode: import
+		source =
+				let
+				    Source = Table.TransformColumnTypes(LoadCsv("fact_booking"), {{"booking_id", Int64.Type}, {"lead_id", Int64.Type}, {"date_key", Int64.Type}, {"premium", Int64.Type}}),
+				    Leads = Table.TransformColumnTypes(LoadCsv("fact_lead"), {{"lead_id", Int64.Type}, {"advisor_id", Int64.Type}, {"product_id", Int64.Type}, {"source", type text}}),
+				
+				    // Bring the keys onto the booking so every fact joins straight to the dimensions
+				    Joined = Table.NestedJoin(Source, {"lead_id"}, Leads, {"lead_id"}, "l", JoinKind.Inner),
+				    Expanded = Table.ExpandTableColumn(Joined, "l", {"advisor_id", "product_id", "source"}),
+				    AddDate = Table.AddColumn(Expanded, "Booking Date", each DateFromKey([date_key]), type date),
+				    Renamed = Table.RenameColumns(AddDate, {{"booking_id", "Booking ID"}, {"advisor_id", "Advisor ID"}, {"product_id", "Product ID"}, {"source", "Source"}, {"premium", "Premium Amount"}}),
+				    Selected = Table.SelectColumns(Renamed, {"Booking ID", "Booking Date", "Advisor ID", "Product ID", "Source", "Premium Amount"})
+				in
+				    Selected
+
+	annotation PBI_ResultType = Table
+

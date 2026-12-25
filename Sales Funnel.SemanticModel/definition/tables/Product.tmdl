@@ -1,0 +1,43 @@
+/// Insurance products.
+table Product
+	lineageTag: 54bb92ce-ebae-5bfe-928c-81c371feed5a
+
+	column 'Product ID'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 33c1d0e0-ba65-5118-8667-af657d8e4a7b
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	column Product
+		dataType: string
+		lineageTag: 434a467a-5f24-53f4-956f-956f2eabe2b7
+		summarizeBy: none
+		sourceColumn: Product
+
+		annotation SummarizationSetBy = User
+
+	column Category
+		dataType: string
+		lineageTag: 6bc81e64-60e7-5ae2-863d-6969bbd87ab9
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = User
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = LoadCsv("dim_product"),
+				    Typed = Table.TransformColumnTypes(Source, {{"product_id", Int64.Type}, {"product_name", type text}, {"category", type text}}),
+				    Renamed = Table.RenameColumns(Typed, {{"product_id", "Product ID"}, {"product_name", "Product"}, {"category", "Category"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+

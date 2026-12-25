@@ -1,0 +1,10 @@
+/// Each user sees only the regions listed for them in User Access.
+role 'Region Access'
+	modelPermission: read
+
+	tablePermission Advisor = [Region] IN CALCULATETABLE ( VALUES ( 'User Access'[Region] ), 'User Access'[Email] = USERPRINCIPALNAME () )
+
+	tablePermission 'User Access' = [Email] = USERPRINCIPALNAME ()
+
+	annotation PBI_Id = 209ac9e6f3114c7c866304b1dd1ff612
+

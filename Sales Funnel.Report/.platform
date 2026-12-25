@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Sales Funnel"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "09a1dbc3-5ee2-56bb-94f8-66520452cd21"
+  }
+}

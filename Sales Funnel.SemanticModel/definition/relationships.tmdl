@@ -1,0 +1,40 @@
+relationship 8fb886b7-4211-5cdf-aa7f-8ad65b760fdf
+	fromColumn: Lead.'Created Date'
+	toColumn: Date.Date
+
+relationship 73685815-aab5-51b2-9b56-b8550443cdd0
+	fromColumn: Lead.'Advisor ID'
+	toColumn: Advisor.'Advisor ID'
+
+relationship bf6e9498-0d0e-5b21-b3f4-72bf56f268bb
+	fromColumn: Lead.'Product ID'
+	toColumn: Product.'Product ID'
+
+relationship 95f832e6-1c30-538f-bd9e-033503c6c45d
+	fromColumn: Lead.Source
+	toColumn: Source.Source
+
+relationship 157718d7-c8e8-5382-b271-1f6fa3fe9305
+	fromColumn: Booking.'Booking Date'
+	toColumn: Date.Date
+
+relationship 384c4867-c9ac-510f-af57-e353ea33925f
+	fromColumn: Booking.'Advisor ID'
+	toColumn: Advisor.'Advisor ID'
+
+relationship 85013f91-95f1-5e15-a71c-c364eae6540b
+	fromColumn: Booking.'Product ID'
+	toColumn: Product.'Product ID'
+
+relationship ada5a076-d149-50dd-abda-6d6f660f7b14
+	fromColumn: Booking.Source
+	toColumn: Source.Source
+
+relationship 6e273039-c4b6-50fe-86b9-79ffd30f83f3
+	fromColumn: 'Sales Target'.'Month Start'
+	toColumn: Date.Date
+
+relationship b945a45b-cd17-5c04-bc48-99d2a397f06c
+	fromColumn: 'Sales Target'.'Advisor ID'
+	toColumn: Advisor.'Advisor ID'
+

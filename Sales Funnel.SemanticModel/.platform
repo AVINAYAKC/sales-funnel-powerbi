@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Sales Funnel"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ff1a891a-e795-5020-9a3d-15356dc1ec16"
+  }
+}

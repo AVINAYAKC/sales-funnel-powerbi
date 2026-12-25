@@ -1,0 +1,77 @@
+/// One row per day from the first to the last day of data.
+table Date
+	lineageTag: e55e6960-050d-5233-99b2-58e2cc0683a3
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: 8d26794f-4576-57c2-9494-63fe6e9bf77f
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: string
+		lineageTag: d40b93b4-478d-5ed1-97c2-12ec06f3ebb5
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Start'
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: 00c7c152-5cda-59ea-b94c-59efebd56249
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation SummarizationSetBy = User
+
+	column Weekday
+		dataType: string
+		lineageTag: 87e975aa-6a57-5188-a97b-f041ca795c6e
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: 'Weekday Number'
+
+		annotation SummarizationSetBy = User
+
+	column 'Weekday Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: daafdd9a-af64-5db7-b352-3744baed2ccc
+		summarizeBy: none
+		sourceColumn: Weekday Number
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Weekend'
+		dataType: boolean
+		lineageTag: 64d13ad5-d267-5312-b146-5875e853e1d5
+		summarizeBy: none
+		sourceColumn: Is Weekend
+
+		annotation SummarizationSetBy = User
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = LoadCsv("dim_date"),
+				    Typed = Table.TransformColumnTypes(Source, {{"full_date", type date}, {"month_start", type date}, {"is_weekend", Int64.Type}}, "en-US"),
+				    AddMonth = Table.AddColumn(Typed, "Month", each Date.ToText([month_start], "MMM yyyy", "en-US"), type text),
+				    AddWeekdayNumber = Table.AddColumn(AddMonth, "Weekday Number", each Date.DayOfWeek([full_date], Day.Monday) + 1, Int64.Type),
+				    AddWeekend = Table.AddColumn(AddWeekdayNumber, "Is Weekend", each [is_weekend] = 1, type logical),
+				    Renamed = Table.RenameColumns(AddWeekend, {{"full_date", "Date"}, {"month_start", "Month Start"}, {"weekday_name", "Weekday"}}),
+				    Selected = Table.SelectColumns(Renamed, {"Date", "Month", "Month Start", "Weekday", "Weekday Number", "Is Weekend"})
+				in
+				    Selected
+
+	annotation PBI_ResultType = Table
+

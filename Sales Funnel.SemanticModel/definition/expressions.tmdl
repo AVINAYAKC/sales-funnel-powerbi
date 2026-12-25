@@ -1,0 +1,25 @@
+/// Folder that holds the CSV files. Must end with a backslash.
+expression DataFolder = "C:\Users\Public\sales-funnel-powerbi\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 8338c881-b8d6-5f4b-920e-d89a14f101e6
+
+	annotation PBI_ResultType = Text
+
+/// Reads one CSV file from DataFolder and promotes the header row.
+expression LoadCsv =
+		(name as text) as table =>
+		    Table.PromoteHeaders(
+		        Csv.Document(File.Contents(DataFolder & name & ".csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		        [PromoteAllScalars = true]
+		    )
+	lineageTag: cfde957f-b2b1-5fab-9d7e-7e5a6f0c487e
+
+	annotation PBI_ResultType = Function
+
+/// Turns a yyyymmdd number into a date.
+expression DateFromKey =
+		(key as number) as date =>
+		    #date(Number.IntegerDivide(key, 10000), Number.Mod(Number.IntegerDivide(key, 100), 100), Number.Mod(key, 100))
+	lineageTag: e2350325-8e1c-594c-bb80-4a05bc37748b
+
+	annotation PBI_ResultType = Function
+

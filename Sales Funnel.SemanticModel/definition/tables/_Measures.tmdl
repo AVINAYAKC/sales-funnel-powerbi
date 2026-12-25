@@ -1,0 +1,331 @@
+/// All measures, grouped in display folders.
+table _Measures
+	lineageTag: 5e1596ee-ef39-59eb-87b4-41d73691b418
+
+	/// Leads by created date.
+	measure Leads = COUNTROWS ( 'Lead' )
+		formatString: #,0
+		displayFolder: 1 Funnel
+		lineageTag: 6a1a699b-4c62-5deb-944b-a35288c91a27
+
+	/// Leads that got at least one appointment.
+	measure 'Leads with Appointment' = SUM ( 'Lead'[Has Appointment] )
+		formatString: #,0
+		displayFolder: 1 Funnel
+		lineageTag: 9070d072-1c12-5967-a7ed-9a3457a5393f
+
+	/// Leads with a completed visit.
+	measure 'Leads Visited' = SUM ( 'Lead'[Visited] )
+		formatString: #,0
+		displayFolder: 1 Funnel
+		lineageTag: e905ad66-caf2-5a24-bbae-dde4afec05a0
+
+	/// Leads that ended in a booking, counted in the month the lead was created.
+	measure 'Leads Booked' = SUM ( 'Lead'[Booked] )
+		formatString: #,0
+		displayFolder: 1 Funnel
+		lineageTag: ef5af552-619f-5e5c-bc6a-d0d0042fc688
+
+	/// Share of leads that got an appointment.
+	measure 'Lead to Appointment %' = DIVIDE ( [Leads with Appointment], [Leads] )
+		formatString: 0.0%
+		displayFolder: 1 Funnel
+		lineageTag: cf8ea28d-f760-5a8b-8bde-7a8847bddcb0
+
+	/// Share of appointments that ended in a completed visit.
+	measure 'Appointment to Visit %' = DIVIDE ( [Leads Visited], [Leads with Appointment] )
+		formatString: 0.0%
+		displayFolder: 1 Funnel
+		lineageTag: 746eede4-79fe-594d-85a0-28fed4e86528
+
+	/// Share of visited leads that booked.
+	measure 'Visit to Booking %' = DIVIDE ( [Leads Booked], [Leads Visited] )
+		formatString: 0.0%
+		displayFolder: 1 Funnel
+		lineageTag: e560b7af-1b65-576e-b229-81d1daf5fb09
+
+	/// Overall conversion.
+	measure 'Lead to Booking %' = DIVIDE ( [Leads Booked], [Leads] )
+		formatString: 0.0%
+		displayFolder: 1 Funnel
+		lineageTag: 17519e48-4fae-5157-8d3d-3238fcfd3df6
+
+	/// Share of a month's leads that booked within 7, 15 or 30 days. Blank while the window is still open.
+	measure 'Booked within Window %' =
+			VAR WindowDays = SELECTEDVALUE ( 'Booking Window'[Days] )
+			VAR LastDataDate = CALCULATE ( MAX ( 'Date'[Date] ), REMOVEFILTERS ( 'Date' ) )
+			VAR CohortEnd = MAX ( 'Date'[Date] )
+			VAR BookedInWindow =
+			    CALCULATE (
+			        COUNTROWS ( 'Lead' ),
+			        KEEPFILTERS ( 'Lead'[Booked] = 1 ),
+			        KEEPFILTERS ( 'Lead'[Days to Book] <= WindowDays )
+			    )
+			RETURN
+			    -- Blank until every lead in the cohort has had the full window
+			    IF ( CohortEnd + WindowDays <= LastDataDate, DIVIDE ( BookedInWindow, [Leads] ) )
+		formatString: 0.0%
+		displayFolder: 1 Funnel
+		lineageTag: 4e02a5ba-d86e-5ec0-b47e-abdc6c25181c
+
+	/// Bookings by booking date.
+	measure Bookings = COUNTROWS ( Booking )
+		formatString: #,0
+		displayFolder: 2 Premium
+		lineageTag: ceea91c7-86da-576c-91c4-489a293621e9
+
+	/// Booked premium by booking date.
+	measure Premium = SUM ( Booking[Premium Amount] )
+		formatString: #,0
+		displayFolder: 2 Premium
+		lineageTag: 8955558f-a731-581e-a7cd-1aedf2bbe2ce
+
+	/// Premium per booking.
+	measure 'Average Premium' = DIVIDE ( [Premium], [Bookings] )
+		formatString: #,0
+		displayFolder: 2 Premium
+		lineageTag: d3f8f4e6-b71b-5b04-8535-ab3f88e7fc7c
+
+	/// Premium one month earlier.
+	measure 'Premium Previous Month' = CALCULATE ( [Premium], DATEADD ( 'Date'[Date], -1, MONTH ) )
+		formatString: #,0
+		displayFolder: 2 Premium
+		lineageTag: bd8bb636-b8ba-5e85-bd2d-5f307401f838
+
+	/// Change from the previous month. Needs a single month in context.
+	measure 'Premium MoM %' =
+			VAR Previous = [Premium Previous Month]
+			RETURN
+			    IF ( HASONEVALUE ( 'Date'[Month] ), DIVIDE ( [Premium] - Previous, Previous ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2 Premium
+		lineageTag: 601a1c8c-935d-5386-998f-7eec010f4a08
+
+	/// Running premium since January.
+	measure 'Premium to Date' = TOTALYTD ( [Premium], 'Date'[Date] )
+		formatString: #,0
+		displayFolder: 2 Premium
+		lineageTag: a2ba6342-f2cd-5293-b416-971495dfb80e
+
+	/// Premium target. Blank when a product or source is selected.
+	measure 'Target Premium' =
+			-- Targets are set per advisor and month, so they do not apply to a single product or source
+			IF (
+			    NOT ISFILTERED ( Product ) && NOT ISFILTERED ( Source ),
+			    SUM ( 'Sales Target'[Target Amount] )
+			)
+		formatString: #,0
+		displayFolder: 3 Target
+		lineageTag: b30d421a-6ce4-5590-a908-07b6eefee9d0
+
+	/// Running target since January.
+	measure 'Target to Date' = TOTALYTD ( [Target Premium], 'Date'[Date] )
+		formatString: #,0
+		displayFolder: 3 Target
+		lineageTag: b1fd081d-7f4e-5662-8126-bca8c7b1f9ae
+
+	/// Running premium as a share of running target.
+	measure 'Achievement to Date %' = DIVIDE ( [Premium to Date], [Target to Date] )
+		formatString: 0.0%
+		displayFolder: 3 Target
+		lineageTag: 39c761bd-2111-5a29-9b29-9179d161db83
+
+	/// Premium as a share of target.
+	measure 'Achievement %' = DIVIDE ( [Premium], [Target Premium] )
+		formatString: 0.0%
+		displayFolder: 3 Target
+		lineageTag: 40194d83-44f3-5eda-ba86-361dd6124b59
+
+	/// Premium above (+) or below (-) target.
+	measure 'Gap to Target' =
+			VAR TargetPremium = [Target Premium]
+			RETURN
+			    IF ( NOT ISBLANK ( TargetPremium ), [Premium] - TargetPremium )
+		formatString: +#,0;-#,0;0
+		displayFolder: 3 Target
+		lineageTag: 3b2f676d-a5b3-57e9-a82f-422596960abc
+
+	/// Number of advisors.
+	measure Advisors = COUNTROWS ( Advisor )
+		formatString: #,0
+		displayFolder: 4 Advisors
+		lineageTag: d4e72098-e446-5a89-8905-6d42a96c7812
+
+	/// Advisors whose premium is at or above their own target.
+	measure 'Advisors on Target' =
+			SUMX (
+			    VALUES ( Advisor[Advisor ID] ),
+			    VAR TargetPremium = [Target Premium]
+			    RETURN
+			        IF ( NOT ISBLANK ( TargetPremium ), IF ( [Premium] >= TargetPremium, 1, 0 ) )
+			)
+		formatString: #,0
+		displayFolder: 4 Advisors
+		lineageTag: 805b6f97-44ca-50c9-968e-540ea76835df
+
+	/// Rank by premium among the selected advisors.
+	measure 'Advisor Rank' =
+			IF (
+			    HASONEVALUE ( Advisor[Advisor ID] ),
+			    RANKX ( ALLSELECTED ( Advisor ), [Premium],, DESC, SKIP )
+			)
+		formatString: 0
+		displayFolder: 4 Advisors
+		lineageTag: 149271b8-2347-5a3b-bc25-8024bd25262e
+
+	/// Premium for the ten best advisors, blank for the rest.
+	measure 'Premium (Top 10)' = IF ( [Advisor Rank] <= 10 && HASONEVALUE ( Advisor[Advisor ID] ), [Premium] )
+		formatString: #,0
+		displayFolder: 4 Advisors
+		lineageTag: e11cb382-247d-56bd-ad0f-d5b347f38828
+
+	/// The ten advisors furthest below target, blank for the rest.
+	measure 'Gap (10 Largest)' =
+			VAR GapRank =
+			    IF (
+			        HASONEVALUE ( Advisor[Advisor ID] ),
+			        RANKX ( ALLSELECTED ( Advisor ), [Gap to Target],, ASC, SKIP )
+			    )
+			VAR Gap = [Gap to Target]
+			RETURN
+			    IF ( NOT ISBLANK ( GapRank ) && GapRank <= 10 && Gap < 0, Gap )
+		formatString: +#,0;-#,0;0
+		displayFolder: 4 Advisors
+		lineageTag: cb3189d5-be38-5378-aa2f-aeb9f51d62a6
+
+	/// Selected period.
+	measure 'Period Text' =
+			VAR FirstMonth = FORMAT ( MIN ( 'Date'[Date] ), "mmm yyyy" )
+			VAR LastMonth = FORMAT ( MAX ( 'Date'[Date] ), "mmm yyyy" )
+			RETURN
+			    IF ( FirstMonth = LastMonth, FirstMonth, FirstMonth & " to " & LastMonth )
+		displayFolder: 5 Text and colour
+		lineageTag: d053e2fe-9a2a-5397-947a-505c984356d5
+
+	/// Line under the premium card.
+	measure 'Premium Note' =
+			VAR Change = [Premium MoM %]
+			RETURN
+			    IF (
+			        ISBLANK ( Change ),
+			        [Period Text],
+			        IF ( Change >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( Change ), "0.0%" ) & " vs previous month"
+			    )
+		displayFolder: 5 Text and colour
+		lineageTag: 1e28cb16-a011-59b4-985d-0514be7d81e7
+
+	/// Line under the achievement card.
+	measure 'Achievement Note' =
+			VAR Gap = [Gap to Target]
+			RETURN
+			    IF (
+			        ISBLANK ( Gap ),
+			        "No target per product",
+			        FORMAT ( ABS ( Gap ), "#,0" ) & IF ( Gap >= 0, " above target", " below target" )
+			    )
+		displayFolder: 5 Text and colour
+		lineageTag: a7d00f8d-915f-5c9e-bcd0-be0de6279c58
+
+	/// Line under the bookings card.
+	measure 'Bookings Note' = FORMAT ( DIVIDE ( [Bookings], [Advisors] ), "0.0" ) & " per advisor"
+		displayFolder: 5 Text and colour
+		lineageTag: 6239e277-fc8e-52ee-a27c-f3db4f411080
+
+	/// Line under the conversion card.
+	measure 'Conversion Note' = FORMAT ( [Leads Booked], "#,0" ) & " of " & FORMAT ( [Leads], "#,0" ) & " leads"
+		displayFolder: 5 Text and colour
+		lineageTag: abe4077a-c2dc-5cb2-9d41-f55c82c71596
+
+	/// Line under the advisors on target card.
+	measure 'On Target Note' =
+			VAR OnTarget = [Advisors on Target]
+			RETURN
+			    IF ( ISBLANK ( OnTarget ), "No target per product", "of " & FORMAT ( [Advisors], "#,0" ) & " advisors" )
+		displayFolder: 5 Text and colour
+		lineageTag: 200d21a6-317b-5316-89ca-63ffc58b65af
+
+	/// On target at 100%, close from 85%, behind below that.
+	measure Status =
+			VAR Achievement = [Achievement %]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Achievement ), BLANK (),
+			        Achievement >= 1, "● On target",
+			        Achievement >= 0.85, "▲ Close",
+			        "▼ Behind"
+			    )
+		displayFolder: 5 Text and colour
+		lineageTag: cd095e03-a848-5ae8-ad1a-bbe392522233
+
+	/// Status colour for bars.
+	measure 'Status Colour' =
+			VAR Achievement = [Achievement %]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( Achievement ), "#666666", Achievement >= 1, "#0aac23", Achievement >= 0.85, "#fbb315", "#dc3c3d" )
+		displayFolder: 5 Text and colour
+		lineageTag: 80a1f0c9-9b81-5e68-8cab-e71c7785b1ae
+
+	/// Darker status colour that stays readable as text.
+	measure 'Status Text Colour' =
+			VAR Achievement = [Achievement %]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( Achievement ), "#666666", Achievement >= 1, "#08801a", Achievement >= 0.85, "#8a5a00", "#c0282a" )
+		displayFolder: 5 Text and colour
+		lineageTag: d30bc9b6-1808-5823-9a1a-91dcad725d8a
+
+	/// One-line summary that follows the filters.
+	measure 'Key Insight' =
+			VAR Teams = ADDCOLUMNS ( VALUES ( Advisor[Team] ), "@Achievement", [Achievement %] )
+			VAR Best = TOPN ( 1, Teams, [@Achievement], DESC, Advisor[Team], ASC )
+			VAR Weakest = TOPN ( 1, Teams, [@Achievement], ASC, Advisor[Team], ASC )
+			VAR Total = [Achievement %]
+			RETURN
+			    IF (
+			        ISBLANK ( Total ),
+			        "Targets are set per advisor, not per product. Clear the product filter to compare with target.",
+			        "Premium is " & FORMAT ( Total, "0.0%" ) & " of target. "
+			            & IF (
+			                COUNTROWS ( Teams ) > 1,
+			                "Best team: " & MAXX ( Best, Advisor[Team] ) & " at " & FORMAT ( MAXX ( Best, [@Achievement] ), "0.0%" )
+			                    & ". Lowest: " & MAXX ( Weakest, Advisor[Team] ) & " at " & FORMAT ( MAXX ( Weakest, [@Achievement] ), "0.0%" ) & ". "
+			            )
+			            & FORMAT ( [Advisors on Target], "0" ) & " of " & FORMAT ( [Advisors], "0" ) & " advisors are on target."
+			    )
+		displayFolder: 5 Text and colour
+		lineageTag: 4581a0af-de36-5265-8130-0e098a4de711
+
+	/// Names the weakest funnel stage in the current selection.
+	measure 'Funnel Insight' =
+			VAR Stages =
+			    UNION (
+			        ROW ( "@Stage", "lead to appointment", "@Rate", [Lead to Appointment %] ),
+			        ROW ( "@Stage", "appointment to visit", "@Rate", [Appointment to Visit %] ),
+			        ROW ( "@Stage", "visit to booking", "@Rate", [Visit to Booking %] )
+			    )
+			VAR Lowest = TOPN ( 1, Stages, [@Rate], ASC )
+			RETURN
+			    "The biggest drop is from " & MAXX ( Lowest, [@Stage] ) & ", where " & FORMAT ( MAXX ( Lowest, [@Rate] ), "0.0%" )
+			        & " move on. Overall, " & FORMAT ( [Lead to Booking %], "0.0%" ) & " of leads book."
+		displayFolder: 5 Text and colour
+		lineageTag: da578a7d-b0c3-570a-aff7-56e5bcbbc191
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: 26bb7bcc-f40f-5b67-97f3-db7bdb89163a
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Placeholder = text], {})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

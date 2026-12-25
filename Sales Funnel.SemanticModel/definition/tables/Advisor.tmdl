@@ -1,0 +1,66 @@
+/// Sales advisors with their team and region.
+table Advisor
+	lineageTag: 479e5149-7d76-50d9-8e9e-70a2d7012a13
+
+	column 'Advisor ID'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: d3e8d31e-b925-586a-bea1-cedb8d28f34b
+		summarizeBy: none
+		sourceColumn: Advisor ID
+
+		annotation SummarizationSetBy = User
+
+	column Advisor
+		dataType: string
+		lineageTag: 1b21cf82-b2e7-5d1e-9dfe-ca6a3de6ef09
+		summarizeBy: none
+		sourceColumn: Advisor
+
+		annotation SummarizationSetBy = User
+
+	column Team
+		dataType: string
+		lineageTag: d372fdce-a38e-5b64-bb5d-1f90da0deca5
+		summarizeBy: none
+		sourceColumn: Team
+
+		annotation SummarizationSetBy = User
+
+	column Region
+		dataType: string
+		lineageTag: d16fba1b-285c-5d75-98a7-dc8d47444f2d
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = User
+
+	hierarchy 'Sales Hierarchy'
+		lineageTag: d0b798d6-6b5c-5816-8fba-90ec20f7400a
+
+		level Region
+			lineageTag: 5e819f6c-08bd-5e22-ad8c-e6b0c069e2b6
+			column: Region
+
+		level Team
+			lineageTag: eca18968-903b-54ae-85ad-f03509f4cd0a
+			column: Team
+
+		level Advisor
+			lineageTag: fa49f39b-fe5a-55d9-9626-a7eeece83162
+			column: Advisor
+
+	partition Advisor = m
+		mode: import
+		source =
+				let
+				    Source = LoadCsv("dim_advisor"),
+				    Typed = Table.TransformColumnTypes(Source, {{"advisor_id", Int64.Type}, {"advisor_name", type text}, {"team_name", type text}, {"region", type text}}),
+				    Renamed = Table.RenameColumns(Typed, {{"advisor_id", "Advisor ID"}, {"advisor_name", "Advisor"}, {"team_name", "Team"}, {"region", "Region"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+

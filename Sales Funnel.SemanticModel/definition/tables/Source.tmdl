@@ -1,0 +1,25 @@
+/// Where the lead came from.
+table Source
+	lineageTag: f8a0cd70-868f-55eb-b9d4-638d2a4b75e0
+
+	column Source
+		dataType: string
+		isKey
+		lineageTag: 91258a4e-15f0-50a6-9848-604866d33ee7
+		summarizeBy: none
+		sourceColumn: Source
+
+		annotation SummarizationSetBy = User
+
+	partition Source = m
+		mode: import
+		source =
+				let
+				    Leads = LoadCsv("fact_lead"),
+				    Sources = Table.Distinct(Table.SelectColumns(Leads, {"source"})),
+				    Renamed = Table.RenameColumns(Table.TransformColumnTypes(Sources, {{"source", type text}}), {{"source", "Source"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,134 @@
+/// One row per lead, with how far it got in the funnel.
+table Lead
+	lineageTag: 14542f9d-edad-5863-ae29-e4f7307c5281
+
+	column 'Lead ID'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 40c551a4-75cb-5747-8f9f-ebbc5ab543e9
+		summarizeBy: none
+		sourceColumn: Lead ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Created Date'
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: d07df24e-c8fd-5db7-ab6a-15223c0eb2c9
+		summarizeBy: none
+		sourceColumn: Created Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Advisor ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 611f481e-9b9e-5994-81a5-d8a3fa585c0a
+		summarizeBy: none
+		sourceColumn: Advisor ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Product ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 12cce96d-4a8b-52d1-bdc2-4575f777aeb3
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	column Source
+		dataType: string
+		isHidden
+		lineageTag: 64026000-13bc-5e34-bfc2-4db3c1aed7a9
+		summarizeBy: none
+		sourceColumn: Source
+
+		annotation SummarizationSetBy = User
+
+	column Appointments
+		dataType: int64
+		formatString: 0
+		lineageTag: 8e474afe-dd90-5251-9cd0-fe6b9e42dcb2
+		summarizeBy: none
+		sourceColumn: Appointments
+
+		annotation SummarizationSetBy = User
+
+	column 'Has Appointment'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d4887c17-3e59-5ad3-9ec5-6081db1e0a22
+		summarizeBy: none
+		sourceColumn: Has Appointment
+
+		annotation SummarizationSetBy = User
+
+	column Visited
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: af2ac076-939a-5950-9bbc-890b86f87c06
+		summarizeBy: none
+		sourceColumn: Visited
+
+		annotation SummarizationSetBy = User
+
+	column Booked
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 100dd2ed-f50d-50b9-9eb5-5265ff6085c8
+		summarizeBy: none
+		sourceColumn: Booked
+
+		annotation SummarizationSetBy = User
+
+	column 'Days to Book'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0a9213ae-e154-5f5c-b4dd-c56823b6a96a
+		summarizeBy: none
+		sourceColumn: Days to Book
+
+		annotation SummarizationSetBy = User
+
+	partition Lead = m
+		mode: import
+		source =
+				let
+				    Source = Table.TransformColumnTypes(LoadCsv("fact_lead"), {{"lead_id", Int64.Type}, {"created_date_key", Int64.Type}, {"advisor_id", Int64.Type}, {"product_id", Int64.Type}, {"source", type text}}),
+				
+				    // Reschedules create several appointments per lead, so reduce them to one row first
+				    AppointmentRows = Table.TransformColumnTypes(LoadCsv("fact_appointment"), {{"lead_id", Int64.Type}, {"status", type text}}),
+				    AppointmentPerLead = Table.Group(AppointmentRows, {"lead_id"}, {
+				        {"Appointments", each Table.RowCount(_), Int64.Type},
+				        {"Visited", each if List.Contains([status], "Completed") then 1 else 0, Int64.Type}
+				    }),
+				    BookingRows = Table.TransformColumnTypes(LoadCsv("fact_booking"), {{"lead_id", Int64.Type}, {"date_key", Int64.Type}}),
+				    BookingPerLead = Table.Group(BookingRows, {"lead_id"}, {{"booking_key", each List.Min([date_key]), Int64.Type}}),
+				
+				    JoinAppointments = Table.NestedJoin(Source, {"lead_id"}, AppointmentPerLead, {"lead_id"}, "a", JoinKind.LeftOuter),
+				    ExpandAppointments = Table.ExpandTableColumn(JoinAppointments, "a", {"Appointments", "Visited"}),
+				    JoinBookings = Table.NestedJoin(ExpandAppointments, {"lead_id"}, BookingPerLead, {"lead_id"}, "b", JoinKind.LeftOuter),
+				    ExpandBookings = Table.ExpandTableColumn(JoinBookings, "b", {"booking_key"}),
+				    NoNulls = Table.ReplaceValue(ExpandBookings, null, 0, Replacer.ReplaceValue, {"Appointments", "Visited"}),
+				
+				    AddCreated = Table.AddColumn(NoNulls, "Created Date", each DateFromKey([created_date_key]), type date),
+				    AddHasAppointment = Table.AddColumn(AddCreated, "Has Appointment", each if [Appointments] > 0 then 1 else 0, Int64.Type),
+				    AddBooked = Table.AddColumn(AddHasAppointment, "Booked", each if [booking_key] = null then 0 else 1, Int64.Type),
+				    AddDays = Table.AddColumn(AddBooked, "Days to Book", each if [booking_key] = null then null else Duration.Days(DateFromKey([booking_key]) - [Created Date]), Int64.Type),
+				    Renamed = Table.RenameColumns(AddDays, {{"lead_id", "Lead ID"}, {"advisor_id", "Advisor ID"}, {"product_id", "Product ID"}, {"source", "Source"}}),
+				    Selected = Table.SelectColumns(Renamed, {"Lead ID", "Created Date", "Advisor ID", "Product ID", "Source", "Appointments", "Has Appointment", "Visited", "Booked", "Days to Book"})
+				in
+				    Selected
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,30 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder", "LoadCsv", "DateFromKey", "_Measures", "Date", "Advisor", "Product", "Source", "Lead", "Booking", "Sales Target", "Booking Window", "User Access"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table _Measures
+ref table Date
+ref table Advisor
+ref table Product
+ref table Source
+ref table Lead
+ref table Booking
+ref table 'Sales Target'
+ref table 'Booking Window'
+ref table 'User Access'
+
+ref role 'Region Access'
+
+ref cultureInfo en-US
+
